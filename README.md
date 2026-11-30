@@ -10,7 +10,7 @@ Lo-Fi Companion is a Java Swing desktop application for studying or working. The
 
 ### 1. Task Management
 
-**Owner — [Member A]**
+**Owner — Baoer Yuan**
 
 As a student, I want to manage my to-do list so I can plan my work and track what I have finished.
 
@@ -18,7 +18,7 @@ I can add, edit, and delete tasks, mark them complete, and mark them incomplete 
 
 ### 2. Focus Timer
 
-**Owner — [Member A]**
+**Owner — Baoer Yuan**
 
 As a student, I want to time my focus sessions and review the sessions I have completed so I can track my study time.
 
