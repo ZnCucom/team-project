@@ -1,5 +1,6 @@
 package interface_adapter.music;
 
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
 import use_case.music.MusicInputBoundary;
@@ -18,6 +19,12 @@ public class MusicController {
     public MusicController(MusicInputBoundary interactor, Executor worker) {
         this.interactor = interactor;
         this.worker = worker;
+    }
+
+    /** Pauses the actual WAV output on its audio worker, without toggling it back on. */
+    public CompletableFuture<Void> pauseForPreview() {
+        return CompletableFuture.runAsync(
+                () -> interactor.execute(new MusicInputData(MusicInputData.Action.PAUSE, -1, null)), worker);
     }
 
     public void execute(MusicInputData.Action action, int index, String path) {

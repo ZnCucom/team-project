@@ -2,7 +2,7 @@ package use_case.music;
 
 /** One user request and its optional track index or file path. */
 public class MusicInputData {
-  public enum Action { LOAD, ADD, SELECT, PLAY_PAUSE, PREVIOUS, NEXT, REFRESH }
+  public enum Action { LOAD, ADD, SELECT, PLAY_PAUSE, PAUSE, PREVIOUS, NEXT, REFRESH }
 
   private final Action action;
   private final int index;

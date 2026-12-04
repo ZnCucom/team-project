@@ -113,10 +113,12 @@ public final class CompanionPanel extends JPanel {
 
         lunaButton.setName("luna-interact");
         lunaButton.getAccessibleContext().setAccessibleName("Interact with Luna");
-        lunaButton.setToolTipText("Interact with Luna");
+        lunaButton.setRequestFocusEnabled(false);
         lunaButton.setOpaque(false);
         lunaButton.setContentAreaFilled(false);
-        lunaButton.setBorder(BorderFactory.createLineBorder(new Color(99, 78, 68), 3, true));
+        lunaButton.setFocusPainted(false);
+        // Keyboard focus gets an underline, not a frame around the cat.
+        lunaButton.setBorder(BorderFactory.createMatteBorder(0, 0, 3, 0, new Color(99, 78, 68)));
         lunaButton.setBorderPainted(false);
         lunaButton.addFocusListener(new java.awt.event.FocusAdapter() {
             @Override

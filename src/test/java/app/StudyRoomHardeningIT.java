@@ -44,6 +44,7 @@ class StudyRoomHardeningIT {
         onSwing(() -> {
             assertNotNull(find(first, CompanionPanel.class, null));
             assertNotNull(find(first, FocusHudPanel.class, null));
+            assertNotNull(find(first, JButton.class, "search-online"));
             return null;
         });
         JDialog taskDialog = openTasks(first);

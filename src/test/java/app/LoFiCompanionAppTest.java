@@ -86,7 +86,8 @@ class LoFiCompanionAppTest {
                     return null;
                 });
         SwingUtilities.invokeAndWait(() -> {
-            MusicDock dock = new MusicDock(controller, model, new MusicVolumeControl(new WavPlayer(clip)));
+            MusicDock dock = new MusicDock(controller, model, new MusicVolumeControl(new WavPlayer(clip)),
+                    query -> List.of(), (source, listener) -> () -> { });
             try {
                 button(dock, "Play").doClick();
                 button(dock, "Next").doClick();
@@ -128,6 +129,10 @@ class LoFiCompanionAppTest {
         assertEquals(1, model.getSelectedIndex());
         assertEquals(0, model.getLoadedIndex());
         assertTrue(model.isPlaying());
+
+        controller.pauseForPreview().join();
+        controller.pauseForPreview().join();
+        org.junit.jupiter.api.Assertions.assertFalse(model.isPlaying());
     }
 
     @Test

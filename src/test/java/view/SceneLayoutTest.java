@@ -28,8 +28,10 @@ class SceneLayoutTest {
                 for (int[] size : new int[][] {{900, 640}, {1100, 700}, {1300, 800}}) {
                     scene.setSize(size[0], size[1]);
                     scene.doLayout();
-                    List<Component> components = List.of(find(scene, "luna-card"),
-                            find(scene, "luna-interact"), find(scene, "luna-dialogue"),
+                    Component luna = find(scene, "luna-interact");
+                    Component bubble = find(scene, "luna-dialogue");
+                    assertTrue(bubble.getX() + bubble.getWidth() <= luna.getX(), "Dialogue stays to the left of Luna");
+                    List<Component> components = List.of(find(scene, "luna-card"), luna, bubble,
                             hud, hud.getSessionsButton(), music, tasks, settings);
                     Rectangle bounds = new Rectangle(0, 0, size[0], size[1]);
                     for (Component component : components) {

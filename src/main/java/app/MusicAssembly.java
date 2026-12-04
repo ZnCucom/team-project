@@ -1,9 +1,11 @@
 package app;
 
+import audio.AacPreviewPlayer;
 import audio.JavaSoundMusicPlayer;
 import audio.WavFileAccess;
 import audio.WavPlayer;
 import data_access.PlaylistFileStore;
+import data_access.itunes.ITunesCatalog;
 import entity.MusicTrack;
 import interface_adapter.music.MusicController;
 import interface_adapter.music.MusicPresenter;
@@ -22,9 +24,11 @@ import javax.sound.sampled.Clip;
 import javax.sound.sampled.LineUnavailableException;
 import javax.sound.sampled.UnsupportedAudioFileException;
 import javax.swing.BorderFactory;
+import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+import use_case.music.MusicCatalog;
 import use_case.music.MusicInteractor;
 import view.MusicDock;
 import view.MusicPanel;
@@ -42,6 +46,8 @@ final class MusicAssembly implements AutoCloseable {
     private final Consumer<JPanel> showPanel;
     private final AudioLoader audioLoader;
     private final boolean compact;
+    private final MusicCatalog catalog = new ITunesCatalog();
+    private final AacPreviewPlayer preview = new AacPreviewPlayer();
     private WavPlayer player;
     private boolean closed;
     private Runnable closePanel = () -> { };
@@ -71,7 +77,7 @@ final class MusicAssembly implements AutoCloseable {
                 | IllegalArgumentException | SecurityException failure) {
             SwingUtilities.invokeLater(() -> {
                 if (!closed) {
-                    showPanel.accept(message("music-unavailable", "Music unavailable; other tools are still available."));
+                    showPanel.accept(unavailablePanel());
                 }
             });
         }
@@ -88,7 +94,7 @@ final class MusicAssembly implements AutoCloseable {
         MusicController controller = new MusicController(interactor, worker);
         if (compact) {
             MusicVolumeControl volume = new MusicVolumeControl(opened, worker, SwingUtilities::invokeLater);
-            MusicDock panel = new MusicDock(controller, model, volume);
+            MusicDock panel = new MusicDock(controller, model, volume, catalog, preview);
             closePanel = panel::close;
             showPanel.accept(panel);
         } else {
@@ -96,6 +102,17 @@ final class MusicAssembly implements AutoCloseable {
             closePanel = panel::close;
             showPanel.accept(panel);
         }
+    }
+
+    private JPanel unavailablePanel() {
+        JPanel panel = message("music-unavailable", "Local WAV playback is unavailable.");
+        if (compact) {
+            JButton search = new JButton("Search iTunes");
+            search.setName("search-online");
+            search.addActionListener(event -> MusicDock.openOnlineSearch(panel, catalog, preview));
+            panel.add(search, BorderLayout.EAST);
+        }
+        return panel;
     }
 
     private static JPanel message(String name, String text) {
@@ -123,6 +140,7 @@ final class MusicAssembly implements AutoCloseable {
         if (!closed) {
             closed = true;
             closePanel.run();
+            preview.close();
             worker.execute(() -> {
                 if (player != null) {
                     player.close();

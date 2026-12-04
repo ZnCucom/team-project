@@ -56,4 +56,20 @@ sh ./mvnw -B -ntp package -DskipTests dependency:build-classpath -DincludeScope=
 
 
 - 工程代码和测试使用 Java 11。Windows 运行 `.\mvnw.cmd -B -ntp -Djava.awt.headless=true verify checkstyle:check`，macOS/Linux 运行 `sh ./mvnw -B -ntp -Djava.awt.headless=true verify checkstyle:check`。IntelliJ 导入 `pom.xml`，运行 `app.LoFiCompanionApp`。桌面与联网测试另行运行，见[英文运行说明](README.md#build-and-run)。
-- 读不到待办、专注历史或 Luna 的存档时，会提示并保留原文件；天气和其他可用功能不受影响。课件或旧方案中提到的 Spotify、共用 JSON 不是当前实现。首版不含流媒体、未结束计时恢复、动态背景、天气预报、账号、云同步或多用户。
+- 读不到待办、专注历史或 Luna 的存档时，会提示并保留原文件；天气和其他可用功能不受影响。首版不含应用内流媒体、未结束计时恢复、动态背景、天气预报、账号、云同步或多用户。
+
+### 在线搜歌和试听
+
+- 打开 **Playlist → iTunes Search**，输入歌名或歌手查询。选中结果后点 **Play**，不用打开浏览器。
+- 点 **Stop**、切换歌曲或标签、关闭选歌窗口，都会停止试听。进度条只显示实播时间和片段总长。没有试听的结果会禁用播放按钮。
+- iTunes Store 链接只在来源说明区，不作为播放操作。试听不写盘、不循环，也不加入本地歌单；**Local WAV** 仍可导入和播放。
+  开始试听时，正在播放的本地 WAV 会暂停。
+
+#### API 到应用的流程
+
+1. `ITunesCatalog` 用 Java 发 HTTPS 请求到 [iTunes Search API](https://performance-partners.apple.com/search-api)。
+   搜加拿大曲库不需要 API 密钥或用户登录。
+2. 读取搜索响应中的歌名、歌手、歌曲页面和可选的 `previewUrl`，交给选歌列表。
+3. 点击 **Play** 后，`CatalogSearchPanel` 从后台线程请求试听流。
+   `AacPreviewPlayer` 用 Maven 引入的 JAAD 把 AAC 一帧一帧解码为 PCM，再交给 Java Sound 播放。
+4. 停止会主动关闭音频输出并结束流；当前输出释放后才允许下一段试听。真实接口测试验证搜索及解码，不通过扬声器出声。

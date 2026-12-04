@@ -184,11 +184,31 @@ sh ./mvnw -B -ntp package -DskipTests dependency:build-classpath -DincludeScope=
 - Production code and tests use **Java 11**. The official Maven Wrapper pins Maven 3.9.16 and verifies its distribution. In IntelliJ, import `pom.xml` and run `app.LoFiCompanionApp`; the `Tasks` button opens the shared save, while `app.TaskDemo` uses `~/.lofi-companion/tasks-demo.json`.
 - On Windows run `.\mvnw.cmd -B -ntp -Djava.awt.headless=true verify checkstyle:check`. On macOS/Linux run `sh ./mvnw -B -ntp -Djava.awt.headless=true verify checkstyle:check`. This packages the project, runs the regular tests, and checks all Java source and test files. The PR workflow runs this headless command using Java 11.
 - For the opt-in desktop and live checks, run `.\mvnw.cmd -B -ntp "-Djava.awt.headless=false" "-Dtest=StudyRoomHardeningIT,WeatherStudyRoomIT,OpenMeteoWeatherIT" test` on Windows, or use `sh ./mvnw` in place of `.\mvnw.cmd` on macOS/Linux. The weather tests contact the live API; the hardening test uses a simulated audio-device failure and disposable files.
-- In the shared room, add, edit and complete a task, then reopen. A store that cannot be read is reported and left untouched; tasks and focus run temporarily in memory, while Luna remains available for dialogue without writing to its saved file. A failed audio device disables only the music dock.
+- In the shared room, add, edit and complete a task, then reopen. A store that cannot be read is reported and left untouched; tasks and focus run temporarily in memory, while Luna remains available for dialogue without writing to its saved file. If the audio device is unavailable, the music dock still offers online song search but cannot play WAV files.
 - Focus history accepts the legacy three-column format. Newly saved eligible records include a fourth `reward` marker; the current app reads both. An older binary may not recognize marked rows. Before using an older binary, make a copy of this history file.
 - The bundled WAV keeps the original track length but uses a smaller mono WAV. The small decoding fixture is under test resources, not packaged for users.
 
 
+### Online song search and preview
+
+1. Open **Playlist → iTunes Search**, enter a song or artist name, and press **Enter** or **Search**.
+2. Select a song and click **Play** to hear the available excerpt in the room. Click **Stop** to end it.
+   The read-only bar shows elapsed and total preview time. Selecting another song, switching tabs, or closing
+   the picker stops playback. Replay waits for the previous audio output to close.
+3. Some results have no preview; the play button is disabled for those tracks. The iTunes Store link in the source credit is an
+   optional link, not required for playback. **Local WAV** still plays local files and pauses when a preview starts.
+
+**API to playback:** `ITunesCatalog` sends a keyless search to the [iTunes Search API](https://performance-partners.apple.com/search-api)
+for the Canadian storefront. It reads `trackName`, `artistName`, `trackViewUrl`, and the optional `previewUrl`
+from the results. `CatalogSearchPanel` starts a worker only when the user clicks Play.
+`AacPreviewPlayer` reads the HTTPS stream and uses [JAAD](https://central.sonatype.com/artifact/de.sfuhrm/jaad/0.8.7)
+to decode the AAC frames to PCM for Java Sound. Clips are not saved, cached, repeated, or added to the WAV playlist.
+They are promotional excerpts, not full songs or focus background music.
+
+Local and fixture-based tests run by default. For the opt-in live search and decode check, run
+`.\mvnw.cmd -B -ntp "-Dtest=ITunesCatalogIT,ITunesPreviewIT" test` on Windows (or use `sh ./mvnw` on macOS/Linux).
+The live audio test decodes to a silent test output; it does not use the speakers.
+
 ## Scope and limits
 
-The MVP is one user, local WAV, one static companion, focus and history, tasks, and current city weather. Luna artwork, dialogue and stage thresholds can be revisited by the owner. Out of scope: Spotify/streaming, shuffle/automatic advance, task-linked or unfinished focus runs, animated backgrounds, forecasts in the UI, accounts, cloud sync and multi-user play.
+The MVP is one user, local WAV, one static companion, focus and history, tasks, and current city weather. Luna artwork, dialogue and stage thresholds can be revisited by the owner. Out of scope: full-song streaming, shuffle/automatic advance, task-linked or unfinished focus runs, animated backgrounds, forecasts in the UI, accounts, cloud sync and multi-user play.

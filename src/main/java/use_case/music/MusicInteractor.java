@@ -49,6 +49,9 @@ public class MusicInteractor implements MusicInputBoundary {
       case PLAY_PAUSE:
         playPause();
         break;
+      case PAUSE:
+        pause();
+        break;
       case PREVIOUS:
         move(-1);
         break;
@@ -126,6 +129,13 @@ public class MusicInteractor implements MusicInputBoundary {
       storageWarning = "";
     } catch (IOException e) {
       storageWarning = "Playlist was not saved; changes are temporary.";
+    }
+  }
+
+  private void pause() {
+    if (loaded != null && player.isPlaying()) {
+      player.pause();
+      message = "Paused: " + loaded.getName();
     }
   }
 

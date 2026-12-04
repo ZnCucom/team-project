@@ -5,24 +5,29 @@ import interface_adapter.music.MusicViewModel;
 import interface_adapter.music.MusicVolumeControl;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.util.concurrent.CompletableFuture;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
-import javax.swing.JFileChooser;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
-import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JPopupMenu;
 import javax.swing.JSlider;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
-import javax.swing.filechooser.FileNameExtensionFilter;
+import javax.swing.WindowConstants;
+import use_case.music.MusicCatalog;
 import use_case.music.MusicInputData;
+import use_case.music.PreviewPlayer;
 
 /** Compact Swing view over the existing music controller and view model. */
 public final class MusicDock extends JPanel implements AutoCloseable {
@@ -30,6 +35,8 @@ public final class MusicDock extends JPanel implements AutoCloseable {
     private final MusicController controller;
     private final MusicViewModel model;
     private final MusicVolumeControl volumeControl;
+    private final MusicCatalog catalog;
+    private final PreviewPlayer previewPlayer;
     private final JLabel track = new JLabel();
     private final JLabel status = new JLabel();
     private final JButton play = new JButton("Play");
@@ -37,10 +44,13 @@ public final class MusicDock extends JPanel implements AutoCloseable {
     private final JSlider volume = new JSlider(0, 100, 100);
     private final Timer refreshTimer;
 
-    public MusicDock(MusicController controller, MusicViewModel model, MusicVolumeControl volumeControl) {
+    public MusicDock(MusicController controller, MusicViewModel model, MusicVolumeControl volumeControl,
+                     MusicCatalog catalog, PreviewPlayer previewPlayer) {
         this.controller = controller;
         this.model = model;
         this.volumeControl = volumeControl;
+        this.catalog = catalog;
+        this.previewPlayer = previewPlayer;
         setOpaque(false);
         setLayout(new BorderLayout(8, 3));
         setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
@@ -94,26 +104,34 @@ public final class MusicDock extends JPanel implements AutoCloseable {
     }
 
     private void showPlaylist() {
-        JPopupMenu menu = new JPopupMenu();
-        for (int i = 0; i < model.getTracks().size(); i++) {
-            int index = i;
-            JMenuItem item = new JMenuItem(model.getTracks().get(i));
-            item.addActionListener(event -> send(MusicInputData.Action.SELECT, index, null));
-            menu.add(item);
+        JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Choose music",
+                Dialog.ModalityType.DOCUMENT_MODAL);
+        MusicPicker picker = new MusicPicker(model.getTracks(), model.getSelectedIndex(), index -> {
+            send(MusicInputData.Action.SELECT, index, null);
+            dialog.dispose();
+        }, path -> {
+            send(MusicInputData.Action.ADD, -1, path);
+            dialog.dispose();
+        }, catalog, previewPlayer, controller::pauseForPreview);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        dialog.setContentPane(picker);
+        dialog.pack();
+        dialog.setLocationRelativeTo(this);
+        try {
+            dialog.setVisible(true);
+        } finally {
+            picker.close();
+            dialog.dispose();
         }
-        menu.addSeparator();
-        JMenuItem add = new JMenuItem("Add local WAV…");
-        add.addActionListener(event -> {
-            JFileChooser chooser = new JFileChooser();
-            chooser.setFileFilter(new FileNameExtensionFilter("WAV audio (*.wav)", "wav"));
-            chooser.setAcceptAllFileFilterUsed(false);
-            if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
-                send(MusicInputData.Action.ADD, -1, chooser.getSelectedFile().getAbsolutePath());
-            }
-        });
-        menu.add(add);
-        menu.show(playlist, 0, -menu.getPreferredSize().height);
     }
+
+    /** Keeps catalog search available even if the local WAV player failed to start. */
+    public static void openOnlineSearch(Component parent, MusicCatalog catalog, PreviewPlayer previewPlayer) {
+        try (CatalogSearchPanel panel = new CatalogSearchPanel(catalog, previewPlayer, () -> CompletableFuture.completedFuture(null))) {
+            JOptionPane.showMessageDialog(parent, panel, "iTunes Search", JOptionPane.PLAIN_MESSAGE);
+        }
+    }
+
 
     private void send(MusicInputData.Action action, int index, String path) {
         controller.execute(action, index, path);
